@@ -39,6 +39,11 @@
   .streak-pill { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); font-weight: 700; font-size: 13px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
   .stack { display: flex; flex-direction: column; gap: 14px; }
+  h2 .ic { color: var(--a1); margin-right: 6px; vertical-align: -0.15em; }
+  .streak-pill .ic { color: var(--a1); }
+  .stat b .ic { color: var(--a1); vertical-align: -0.1em; margin-right: 4px; }
+  .word .ic { vertical-align: -0.15em; margin-left: 4px; }
+  .wait-bar span { display: inline-flex; align-items: center; gap: 8px; }
   h2 { font-family: var(--font-display, inherit); font-size: 18px; margin: 0 0 10px; letter-spacing: -.2px; }
   h2 small { color: var(--muted); font-weight: 500; font-size: 13px; margin-left: 6px; }
   .muted { color: var(--muted); } .sm { font-size: 13px; }
@@ -85,10 +90,12 @@
   .np b { display: block; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .np span { color: var(--muted); font-size: 13px; }
   .seg { display: flex; background: var(--card2); border: 1px solid var(--line); border-radius: 12px; padding: 3px; gap: 2px; }
-  .seg button { flex: 1; padding: 8px 10px; border-radius: 9px; font-weight: 600; font-size: 13.5px; color: var(--muted); white-space: nowrap; }
+  .seg button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 10px; border-radius: 9px; font-weight: 600; font-size: 13.5px; color: var(--muted); white-space: nowrap; }
   .seg button.on { background: var(--a2); color: #fff; }
   .controls { display: flex; gap: 8px; margin-top: 10px; align-items: center; flex-wrap: wrap; }
-  .chip { padding: 7px 12px; border-radius: 999px; background: var(--card2); border: 1px solid var(--line); font-size: 13px; font-weight: 600; color: var(--muted); }
+  svg.ic { flex: none; display: inline-block; vertical-align: -0.2em; }
+  [data-ic] { display: inline-flex; align-items: center; gap: 6px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; background: var(--card2); border: 1px solid var(--line); font-size: 13px; font-weight: 600; color: var(--muted); }
   .chip.on { color: #fff; border-color: transparent; background: rgba(124,92,255,.45); }
   .phrase-bar { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
   .btn.big { flex: 1; min-height: 48px; font-size: 16px; }
@@ -128,7 +135,7 @@
   /* navegação inferior */
   nav.tabs { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(10px + var(--safe-b)); width: min(420px, calc(100% - 24px)); display: flex; gap: 4px; padding: 6px; border-radius: 20px; background: rgba(21,18,41,.82); border: 1px solid var(--line); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); z-index: 20; box-shadow: 0 10px 40px rgba(0,0,0,.45); }
   nav.tabs button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border-radius: 14px; font-size: 11.5px; font-weight: 600; color: var(--muted); }
-  nav.tabs button i { font-style: normal; font-size: 19px; line-height: 1; }
+  nav.tabs button i { font-style: normal; line-height: 0; }
   nav.tabs button.on { background: rgba(124,92,255,.3); color: #fff; }
   nav.tabs button { min-height: 52px; }
   .toast { position: fixed; left: 50%; bottom: calc(92px + var(--safe-b)); transform: translateX(-50%) translateY(20px); opacity: 0; background: #1f1b3a; border: 1px solid var(--line); padding: 10px 16px; border-radius: 12px; font-size: 14px; transition: .25s; z-index: 30; pointer-events: none; max-width: calc(100% - 32px); }
@@ -147,7 +154,7 @@
 <div class="app">
   <header class="top">
     <div class="brand"><img src="/brand/icon.svg" alt="" /><span>Lyric<em>English</em></span></div>
-    <span class="streak-pill" id="streakPill" title="Dias seguidos praticando">🔥 0</span>
+    <span class="streak-pill" id="streakPill" title="Dias seguidos praticando"></span>
   </header>
 
   <!-- INÍCIO -->
@@ -160,17 +167,17 @@
       <div id="results" class="songs"></div>
 
       <div class="card" id="continueCard" hidden>
-        <h2>Continuar</h2>
+        <h2><span data-ic="history"></span>Continuar</h2>
         <div id="continueList" class="songs"></div>
       </div>
 
       <div class="card">
-        <h2>❤️ Favoritas <small id="favCount"></small></h2>
+        <h2><span data-ic="heart"></span>Favoritas <small id="favCount"></small></h2>
         <div id="favList" class="songs"></div>
       </div>
 
       <div class="card">
-        <h2>Começar agora <small>1 toque</small></h2>
+        <h2><span data-ic="sparkles"></span>Começar agora <small>1 toque</small></h2>
         <div id="presets" class="tiles"></div>
       </div>
     </div>
@@ -181,17 +188,17 @@
     <div class="player-wrap">
       <div class="video"><div id="yt-player"></div></div>
       <div class="np">
-        <div class="cover" id="npCover">♪</div>
+        <div class="cover" id="npCover"></div>
         <div class="meta"><b id="npTitle">Nenhuma música</b><span id="npArtist">Escolha uma música no Início</span></div>
-        <button class="icon-btn" id="btnFav" title="Favoritar" aria-label="Favoritar">♡</button>
+        <button class="icon-btn" id="btnFav" title="Favoritar" aria-label="Favoritar"></button>
       </div>
       <div class="phrase-bar gap-only" hidden>
-        <button class="btn big" id="btnReplay" title="Atalho: Esc ou Ctrl+Enter no campo">⏪ Repetir frase</button>
-        <button class="chip on" id="btnPause" aria-pressed="true">⏸ Pausar por frase</button>
+        <button class="btn big" id="btnReplay" title="Atalho: Esc ou Ctrl+Enter no campo" data-ic="replay"><span>Repetir frase</span></button>
+        <button class="chip on" id="btnPause" aria-pressed="true"></button>
       </div>
       <div class="wait-bar" id="waitBar" hidden>
-        <span>⏸ Complete a frase para continuar</span>
-        <button class="chip" id="btnSkip">Pular ⏭</button>
+        <span data-ic="pause">Complete a frase para continuar</span>
+        <button class="chip" id="btnSkip"><span>Pular</span><span data-ic="skip"></span></button>
       </div>
       <div class="scorebar gap-only" hidden>
         <span id="scoreTxt">0/0</span><div class="track"><div class="fill" id="scoreFill"></div></div><span id="errTxt" class="muted">0 erros</span>
@@ -199,21 +206,21 @@
     </div>
       <div class="controls">
         <div class="seg" style="flex:1">
-          <button class="on" data-mode="follow">🎧 Acompanhar</button>
-          <button data-mode="gap">✍️ Lacunas</button>
+          <button class="on" data-mode="follow"><span data-ic="headphones"></span>Acompanhar</button>
+          <button data-mode="gap"><span data-ic="pencil"></span>Lacunas</button>
         </div>
       </div>
       <div class="controls">
-        <button class="chip" id="btnLoop">🔁 Repetir linha</button>
-        <button class="chip" id="btnSpeed">1x</button>
-        <button class="gap-only chip on" id="btnDiff" hidden>Nível: Fácil</button>
+        <button class="chip" id="btnLoop" data-ic="repeat"><span>Repetir linha</span></button>
+        <button class="chip" id="btnSpeed" aria-label="Velocidade"></button>
+        <button class="gap-only chip on" id="btnDiff" hidden></button>
         <span class="spacer"></span>
-        <button class="chip gap-only" id="btnReveal" hidden>💡 Revelar</button>
+        <button class="chip gap-only" id="btnReveal" hidden data-ic="bulb"><span>Revelar</span></button>
       </div>
       <div class="ytbox" id="ytBox" hidden>
         <input id="ytUrl" placeholder="Cole o link do YouTube desta música" inputmode="url" />
         <button class="btn sm" id="btnYt">Usar</button>
-        <a class="btn ghost sm" id="ytSearch" target="_blank" rel="noopener">Buscar ↗</a>
+        <a class="btn ghost sm" id="ytSearch" target="_blank" rel="noopener"><span>Buscar</span><span data-ic="external"></span></a>
       </div>
     <div id="lyrics" class="lyrics"><div class="empty">Escolha uma música no Início para ver a letra sincronizada.</div></div>
     <div class="result-end card" id="endCard" hidden></div>
@@ -223,23 +230,57 @@
   <section class="view" id="v-prog">
     <div class="stack">
       <div class="stats" id="statGrid"></div>
-      <div class="card chart"><h2>Evolução <small>% de acertos por sessão</small></h2><div id="chart"></div></div>
-      <div class="card"><h2>Para revisar <small>palavras que você errou</small></h2><div id="wordsBad" class="words"></div></div>
-      <div class="card"><h2>Palavras aprendidas <small>acertadas sem erro</small></h2><div id="wordsGood" class="words"></div></div>
-      <div class="card"><h2>Histórico <small>músicas tocadas</small></h2><div id="histList" class="songs"></div></div>
-      <button class="btn ghost sm" id="btnReset" style="align-self:center">Apagar meu progresso</button>
+      <div class="card chart"><h2><span data-ic="trending"></span>Evolução <small>% de acertos por sessão</small></h2><div id="chart"></div></div>
+      <div class="card"><h2><span data-ic="book"></span>Para revisar <small>palavras que você errou</small></h2><div id="wordsBad" class="words"></div></div>
+      <div class="card"><h2><span data-ic="check"></span>Palavras aprendidas <small>acertadas sem erro</small></h2><div id="wordsGood" class="words"></div></div>
+      <div class="card"><h2><span data-ic="clock"></span>Histórico <small>músicas tocadas</small></h2><div id="histList" class="songs"></div></div>
+      <button class="btn ghost sm" id="btnReset" style="align-self:center" data-ic="trash"><span>Apagar meu progresso</span></button>
     </div>
   </section>
 </div>
 
 <nav class="tabs" aria-label="Navegação">
-  <button class="on" data-tab="home"><i>🏠</i>Início</button>
-  <button data-tab="play"><i>▶️</i>Tocar</button>
-  <button data-tab="prog"><i>📈</i>Progresso</button>
+  <button class="on" data-tab="home"><i data-ic="home"></i>Início</button>
+  <button data-tab="play"><i data-ic="playCircle"></i>Tocar</button>
+  <button data-tab="prog"><i data-ic="trending"></i>Progresso</button>
 </nav>
 <div class="toast" id="toast"></div>
 
 <script>
+/* ================= ícones (Lucide, inline SVG, stroke currentColor) ================= */
+const ICON_PATHS = {
+  flame: '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
+  heart: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+  music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  replay: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+  pause: '<rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/>',
+  play: '<polygon points="6 3 20 12 6 21 6 3"/>',
+  skip: '<polygon points="5 4 15 12 5 20 5 4"/><line x1="19" x2="19" y1="5" y2="19"/>',
+  headphones: '<path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/>',
+  pencil: '<path d="M12 20h9"/><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"/>',
+  repeat: '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
+  gauge: '<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
+  level: '<path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/>',
+  bulb: '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>',
+  external: '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+  home: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  playCircle: '<circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/>',
+  trending: '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
+  trophy: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
+  thumbs: '<path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/>',
+  target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+  sparkles: '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>',
+  book: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+  history: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+  trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+};
+const I = (name, size = 20, fill = false) => `<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="${fill ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name] || ''}</svg>`;
+const withIcon = (name, text, size = 18) => I(name, size) + (text ? `<span>${text}</span>` : '');
+
 /* ================= dados ================= */
 const PRESETS = [
   { title: 'Yellow', artist: 'Coldplay', ytId: 'yKNxeF4KMsY' },
@@ -269,7 +310,7 @@ const isFav = (t) => DB.favs.some((f) => keyOf(f) === keyOf(t));
 function toggleFav(t) {
   if (!t) return;
   if (isFav(t)) { DB.favs = DB.favs.filter((f) => keyOf(f) !== keyOf(t)); toast('Removida das favoritas'); }
-  else { DB.favs.unshift({ title: t.title, artist: t.artist, ytId: t.ytId || '', lrcId: t.lrcId || null }); toast('❤️ Adicionada às favoritas'); }
+  else { DB.favs.unshift({ title: t.title, artist: t.artist, ytId: t.ytId || '', lrcId: t.lrcId || null }); toast('Adicionada às favoritas'); }
   save(); renderHome(); renderNowPlaying();
 }
 function songRec(t) {
@@ -282,7 +323,7 @@ function songRec(t) {
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const gradFor = (s) => GRADS[[...s].reduce((a, c) => a + c.charCodeAt(0), 0) % GRADS.length];
-const initials = (t) => (t.title[0] || '♪').toUpperCase();
+const initials = (t) => (t.title[0] || 'L').toUpperCase();
 let toastT; function toast(msg, err) { const el = $('#toast'); el.textContent = msg; el.className = 'toast show' + (err ? ' err' : ''); clearTimeout(toastT); toastT = setTimeout(() => (el.className = 'toast'), 2600); }
 const ago = (ms) => { const s = (Date.now() - ms) / 1000; if (s < 3600) return Math.max(1, Math.round(s / 60)) + ' min'; if (s < 86400) return Math.round(s / 3600) + ' h'; return Math.round(s / 86400) + ' d'; };
 const pctBadge = (p) => p == null ? '' : `<span class="badge ${p >= 80 ? 'good' : p >= 50 ? 'mid' : 'bad'}">${Math.round(p)}%</span>`;
@@ -377,7 +418,7 @@ function renderNowPlaying() {
   if (!cur) return;
   $('#npTitle').textContent = cur.title; $('#npArtist').textContent = cur.artist;
   const c = $('#npCover'); c.textContent = initials(cur); c.style.setProperty('--g', gradFor(cur.title));
-  const f = $('#btnFav'); const on = isFav(cur); f.textContent = on ? '♥' : '♡'; f.classList.toggle('fav-on', on); f.setAttribute('aria-pressed', on);
+  const f = $('#btnFav'); const on = isFav(cur); f.innerHTML = I('heart', 22, on); f.setAttribute('aria-label', on ? 'Remover das favoritas' : 'Favoritar'); f.classList.toggle('fav-on', on); f.setAttribute('aria-pressed', on);
 }
 $('#btnFav').onclick = () => cur ? toggleFav(cur) : toast('Escolha uma música primeiro');
 $('#btnYt').onclick = () => {
@@ -487,7 +528,7 @@ function revealLine(i) {
 }
 $('#btnSkip').onclick = () => { if (waitLine < 0) return; revealLine(waitLine); resumeIfDone(); };
 $('#btnReplay').onclick = replayPhrase;
-const syncPauseBtn = () => { const b = $('#btnPause'); b.classList.toggle('on', prefs.pausePhrase); b.setAttribute('aria-pressed', prefs.pausePhrase); b.textContent = prefs.pausePhrase ? '⏸ Pausar por frase' : '▶ Sem pausa'; };
+const syncPauseBtn = () => { const b = $('#btnPause'); b.classList.toggle('on', prefs.pausePhrase); b.setAttribute('aria-pressed', prefs.pausePhrase); b.innerHTML = prefs.pausePhrase ? withIcon('pause', 'Pausar por frase') : withIcon('play', 'Sem pausa'); };
 $('#btnPause').onclick = () => {
   prefs.pausePhrase = !prefs.pausePhrase; try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)) } catch {}
   syncPauseBtn(); toast(prefs.pausePhrase ? 'Vai pausar no fim de cada frase com lacuna' : 'Pausa por frase desligada');
@@ -512,7 +553,7 @@ function finishSession(show) {
   DB.sessions = DB.sessions.slice(-300); markDay(); save(); renderStreak();
   if (show) {
     const best = rec.best === pct;
-    $('#endCard').innerHTML = `<h2>${pct >= 80 ? '🎉 Mandou bem!' : pct >= 50 ? '👍 Boa!' : '💪 Continue praticando'}</h2>
+    $('#endCard').innerHTML = `<h2>${pct >= 80 ? I('trophy', 22) + ' Mandou bem!' : pct >= 50 ? I('thumbs', 22) + ' Boa!' : I('target', 22) + ' Continue praticando'}</h2>
       <div class="stats"><div class="stat"><b>${Math.round(pct)}%</b><span>de primeira</span></div><div class="stat"><b>${sess.ok}/${sess.total}</b><span>acertos</span></div>
       <div class="stat"><b>${sess.err}</b><span>erros</span></div><div class="stat"><b>${Math.round(rec.best)}%</b><span>${best ? 'novo recorde!' : 'melhor nota'}</span></div></div>
       <div class="row" style="margin-top:12px"><button class="btn" id="again">Tentar de novo</button><button class="btn ghost" id="seeProg">Ver progresso</button></div>`;
@@ -530,10 +571,10 @@ document.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => {
 const DIFFS = [[0.15, 'Fácil'], [0.3, 'Médio'], [0.5, 'Difícil']];
 $('#btnDiff').onclick = (e) => {
   finishSession(false); const k = (DIFFS.findIndex((d) => d[0] === ratio) + 1) % DIFFS.length; ratio = DIFFS[k][0];
-  e.currentTarget.textContent = 'Nível: ' + DIFFS[k][1]; renderLyrics();
+  e.currentTarget.innerHTML = withIcon('level', 'Nível: ' + DIFFS[k][1]); renderLyrics();
 };
 $('#btnLoop').onclick = (e) => { loop = !loop; e.currentTarget.classList.toggle('on', loop); toast(loop ? 'Repetindo a linha atual' : 'Repetição desligada'); };
-$('#btnSpeed').onclick = (e) => { rate = rate === 1 ? 0.75 : rate === 0.75 ? 0.5 : 1; e.currentTarget.textContent = rate + 'x'; e.currentTarget.classList.toggle('on', rate !== 1); if (player && playerReady) player.setPlaybackRate(rate); };
+$('#btnSpeed').onclick = (e) => { rate = rate === 1 ? 0.75 : rate === 0.75 ? 0.5 : 1; e.currentTarget.innerHTML = withIcon('gauge', rate + 'x'); e.currentTarget.classList.toggle('on', rate !== 1); if (player && playerReady) player.setPlaybackRate(rate); };
 addEventListener('pagehide', () => finishSession(false));
 document.addEventListener('visibilitychange', () => { if (document.hidden) finishSession(false); });
 
@@ -564,15 +605,15 @@ function songRow(t, sub, opts = {}) {
   b.innerHTML = `<span class="cover" style="--g:${gradFor(t.title)}">${esc(initials(t))}</span>
     <span class="meta"><b>${esc(t.title)}</b><span>${esc(t.artist)}${sub ? ' · ' + esc(sub) : ''}</span></span>
     ${opts.badge !== false && rec?.best != null ? pctBadge(rec.best) : ''}
-    <button class="icon-btn ${isFav(t) ? 'fav-on' : ''}" aria-label="Favoritar">${isFav(t) ? '♥' : '♡'}</button>`;
-  b.onclick = (e) => { if (e.target.closest('.icon-btn')) { e.stopPropagation(); toggleFav(t); const ib = b.querySelector('.icon-btn'); ib.textContent = isFav(t) ? '♥' : '♡'; ib.classList.toggle('fav-on', isFav(t)); return; } play(t); };
+    <button class="icon-btn ${isFav(t) ? 'fav-on' : ''}" aria-label="${isFav(t) ? 'Remover das favoritas' : 'Favoritar'}">${I('heart', 22, isFav(t))}</button>`;
+  b.onclick = (e) => { if (e.target.closest('.icon-btn')) { e.stopPropagation(); toggleFav(t); const ib = b.querySelector('.icon-btn'); ib.innerHTML = I('heart', 22, isFav(t)); ib.setAttribute('aria-label', isFav(t) ? 'Remover das favoritas' : 'Favoritar'); ib.classList.toggle('fav-on', isFav(t)); return; } play(t); };
   b.onkeydown = (e) => { if (e.key === 'Enter') play(t); };
   return b;
 }
 function renderHome() {
   const fl = $('#favList'); fl.innerHTML = '';
   $('#favCount').textContent = DB.favs.length ? DB.favs.length : '';
-  if (!DB.favs.length) fl.innerHTML = '<div class="empty">Toque no ♡ de uma música para guardar aqui.</div>';
+  if (!DB.favs.length) fl.innerHTML = '<div class="empty">Toque no coração de uma música para guardar aqui.</div>';
   DB.favs.forEach((f) => fl.appendChild(songRow(f)));
   const recent = Object.values(DB.songs).filter((s) => s.lastAt).sort((a, b) => b.lastAt - a.lastAt).slice(0, 3);
   $('#continueCard').hidden = !recent.length; const cl = $('#continueList'); cl.innerHTML = '';
@@ -582,7 +623,7 @@ function renderHome() {
     b.innerHTML = `<b>${esc(p.title)}</b><span>${esc(p.artist)}</span>`; b.onclick = () => play(p); pr.appendChild(b);
   });
 }
-function renderStreak() { const n = streak(); $('#streakPill').textContent = '🔥 ' + n + (n === 1 ? ' dia' : ' dias'); }
+function renderStreak() { const n = streak(); $('#streakPill').innerHTML = I('flame', 18) + n + (n === 1 ? ' dia' : ' dias'); }
 
 /* ================= Progresso ================= */
 function renderProgress() {
@@ -591,12 +632,12 @@ function renderProgress() {
   const learned = Object.entries(DB.words).filter(([, w]) => w.ok > 0 && w.err === 0);
   const review = Object.entries(DB.words).filter(([, w]) => w.err > 0 && w.err >= w.ok);
   $('#statGrid').innerHTML = [
-    ['🔥 ' + streak(), 'dias seguidos'], [S.length, 'sessões de lacunas'],
+    [I('flame', 22) + streak(), 'dias seguidos'], [S.length, 'sessões de lacunas'],
     [avg == null ? '—' : Math.round(avg) + '%', 'média (últimas 10)'], [learned.length, 'palavras aprendidas'],
     [totOk, 'acertos no total'], [totErr, 'erros no total'], [Object.keys(DB.songs).length, 'músicas tocadas'], [DB.favs.length, 'favoritas'],
   ].map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
   $('#chart').innerHTML = chartSvg(S.slice(-20));
-  const wl = (arr, cls) => arr.length ? arr.map(([w, s]) => `<span class="word ${cls}">${esc(w)}<small>${cls === 'bad' ? '✗' + s.err : '✓' + s.ok}</small></span>`).join('') : '';
+  const wl = (arr, cls) => arr.length ? arr.map(([w, s]) => `<span class="word ${cls}">${esc(w)}<small>${cls === 'bad' ? I('x', 13) + s.err : I('check', 13) + s.ok}</small></span>`).join('') : '';
   $('#wordsBad').innerHTML = wl(review.sort((a, b) => b[1].err - a[1].err).slice(0, 40), 'bad') || '<div class="empty">Nada para revisar ainda. Pratique no modo Lacunas!</div>';
   $('#wordsGood').innerHTML = wl(learned.sort((a, b) => b[1].last - a[1].last).slice(0, 60), 'good') || '<div class="empty">As palavras que você acertar de primeira aparecem aqui.</div>';
   const hl = $('#histList'); hl.innerHTML = '';
@@ -622,6 +663,8 @@ function chartSvg(S) {
 }
 $('#btnReset').onclick = () => { if (confirm('Apagar favoritas, histórico e estatísticas deste aparelho?')) { DB = blank(); save(); renderProgress(); renderHome(); renderStreak(); toast('Progresso apagado'); } };
 
+document.querySelectorAll('[data-ic]').forEach((el) => el.insertAdjacentHTML('afterbegin', I(el.dataset.ic, el.closest('nav.tabs') ? 22 : el.id === 'npCover' ? 20 : 18)));
+$('#npCover').innerHTML = I('music', 20); $('#btnDiff').innerHTML = withIcon('level', 'Nível: Fácil'); $('#btnSpeed').innerHTML = withIcon('gauge', '1x');
 renderHome(); renderStreak();
 </script>
 </body>
