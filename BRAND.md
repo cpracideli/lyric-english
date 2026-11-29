@@ -6,7 +6,7 @@
 
 ## Nome e wordmark
 - Nome: **LyricEnglish** (uma palavra, L e E maiúsculos). Abreviação/ícone: o próprio símbolo, sem "LE".
-- Wordmark: `brand/wordmark.svg` — "Lyric" na cor do texto (`currentColor`) + "English" no gradiente da marca. Fonte: Bricolage Grotesque 800, tracking −2.
+- Wordmark: `public/brand/wordmark.svg` — "Lyric" na cor do texto (`currentColor`) + "English" no gradiente da marca. Fonte: Bricolage Grotesque 800, tracking −2.
 - Área de respiro mínima: altura do "L" ao redor. Tamanho mínimo: ícone 16px, wordmark 96px de largura.
 - Não: esticar, trocar cores do gradiente, contornar, pôr sombra pesada, usar sobre fotos sem véu escuro.
 
@@ -26,13 +26,13 @@
 - Timestamps/tempo: JetBrains Mono 500.
 
 ## Tokens
-Todos em `brand/tokens.css` (CSS variables `--le-*`, superfícies, tipografia, espaços 4/8/12/16/24/32/48, raios 10/16/24/pill, sombras, motion 140/220/360ms com `--ease-out`; respeita `prefers-reduced-motion`). Alvos de toque ≥ `--tap` (44px).
+Todos em `public/brand/tokens.css` (CSS variables `--le-*`, superfícies, tipografia, espaços 4/8/12/16/24/32/48, raios 10/16/24/pill, sombras, motion 140/220/360ms com `--ease-out`; respeita `prefers-reduced-motion`). Alvos de toque ≥ `--tap` (44px).
 
 ## Arquivos
-- `brand/icon.svg` — símbolo (fonte); `favicon.svg` (raiz)
-- `brand/wordmark.svg` — logo horizontal
-- `brand/icons/` — `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png` (180), `favicon-32.png`
-- `manifest.webmanifest` — PWA (theme/background `#0E0B1F`)
+- `public/brand/icon.svg` — símbolo (fonte); `public/favicon.svg`
+- `public/brand/wordmark.svg` — logo horizontal
+- `public/brand/icons/` — `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png` (180), `favicon-32.png`
+- `public/manifest.webmanifest` — PWA (theme/background `#0E0B1F`)
 
 ## Integração no `index.html` (para o Frontend)
 ```html
