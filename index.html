@@ -109,6 +109,9 @@
   .mini-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--card2); }
   .mini-bar div { height: 100%; width: 0; background: var(--grad); transition: width .25s linear; }
   body.kb-open nav.tabs { display: none; }
+  .follow-btn { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(86px + var(--safe-b)); z-index: 21; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 10px 18px; border-radius: 999px; background: var(--a2); color: #fff; font-weight: 700; font-size: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+  .follow-btn[hidden] { display: none; }
+  body.kb-open .follow-btn { bottom: 12px; }
   .phrase-bar { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
   .btn.big { flex: 1; min-height: 48px; font-size: 16px; }
   .phrase-bar .chip { min-height: 48px; }
@@ -272,6 +275,7 @@
   <button data-tab="play"><i data-ic="playCircle"></i>Tocar</button>
   <button data-tab="prog"><i data-ic="trending"></i>Progresso</button>
 </nav>
+<button class="follow-btn" id="followBtn" hidden></button>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -417,24 +421,35 @@ const prefs = (() => { try { return Object.assign({ pausePhrase: true }, JSON.pa
 let waitLine = -1, allowLine = -1, autoPausing = false;
 const translations = new Map();
 
+let playToken = 0;
+function resetPlayback() {
+  // limpa tudo da música anterior: pausa por frase, loop, índices, letra e sessão
+  setWaiting(-1); allowLine = -1; idx = -1; lines = []; sess = null; translations.clear();
+  if (loop) { loop = false; $('#btnLoop').classList.remove('on'); }
+  $('#endCard').hidden = true;
+}
 async function play(t) {
   finishSession(false);
+  const token = ++playToken;
+  resetPlayback(); follow = true; $('#followBtn').hidden = true;
   cur = { title: t.title, artist: t.artist, ytId: t.ytId || '', lrcId: t.lrcId || null };
   const rec = songRec(cur); if (!cur.ytId && rec.ytId) cur.ytId = rec.ytId; if (!cur.lrcId && rec.lrcId) cur.lrcId = rec.lrcId;
   rec.plays++; rec.lastAt = Date.now(); markDay(); save();
   tab('play'); renderNowPlaying(); renderStreak();
   $('#lyrics').innerHTML = '<div class="empty">Carregando letra…</div>';
-  loadVideo(cur.ytId, true);
+  if (cur.ytId) { loadVideo(cur.ytId, true); }
+  else { pendingVideo = null; if (player && playerReady) { player.stopVideo?.(); } setPlaying(false); } // sem vídeo: não deixa a anterior tocando
   $('#ytBox').hidden = !!cur.ytId;
   $('#ytSearch').href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(cur.artist + ' ' + cur.title + ' lyrics');
   try {
     let lrc = t._lrc;
     if (!lrc && cur.lrcId) lrc = await lrcGet(cur.lrcId);
     if (!lrc) { const r = await lrcSearch(cur.artist + ' ' + cur.title); lrc = r[0]; }
+    if (token !== playToken) return; // resposta de uma música anterior: ignora
     if (!lrc) throw new Error('sem letra');
     cur.lrcId = lrc.id; songRec(cur).lrcId = lrc.id; save();
     parseLrc(lrc.syncedLyrics); renderLyrics();
-  } catch { $('#lyrics').innerHTML = '<div class="empty">Não encontrei letra sincronizada para esta música.</div>'; }
+  } catch { if (token === playToken) $('#lyrics').innerHTML = '<div class="empty">Não encontrei letra sincronizada para esta música.</div>'; }
 }
 function parseLrc(text) {
   lines = []; idx = -1; translations.clear();
@@ -484,7 +499,7 @@ $('#lyrics').addEventListener('click', (e) => {
   const tr = e.target.closest('[data-tr]'); if (tr) { e.stopPropagation(); translate(+tr.dataset.tr, tr); return; }
   if (e.target.tagName === 'INPUT') return;
   const l = e.target.closest('.line'); if (!l) return;
-  idx = +l.dataset.i; highlight(false);
+  idx = +l.dataset.i; setFollow(true); highlight(false);
   if (player && playerReady) { player.seekTo(lines[idx].t, true); player.playVideo(); }
 });
 async function translate(i, btn) {
@@ -501,6 +516,19 @@ async function translate(i, btn) {
 const VV = window.visualViewport;
 const isNarrow = () => innerWidth < 720;
 let kbOpen = false, playerVisible = true, isPlaying = false, scrollT = 0;
+let follow = true, progScrollUntil = 0, followT = 0;
+function userScrolled() {
+  if (!$('#v-play').classList.contains('on') || !lines.length) return;
+  if (follow) { follow = false; $('#followBtn').hidden = false; }
+  clearTimeout(followT);
+  // volta a seguir sozinho só se ficar 12 s parado com a linha atual já visível
+  followT = setTimeout(() => { const el = document.querySelector(`.line[data-i="${idx}"]`); const r = el?.getBoundingClientRect(); if (r && r.top > 0 && r.bottom < vvBox().h) setFollow(true); }, 12000);
+}
+function setFollow(v) { follow = v; $('#followBtn').hidden = v; clearTimeout(followT); if (v) keepLineVisible(true); }
+addEventListener('touchstart', (e) => { if (!e.target.closest?.('button, input, .mini, nav')) userScrolled(); }, { passive: true });
+addEventListener('wheel', userScrolled, { passive: true });
+addEventListener('keydown', (e) => { if (!e.target.closest?.('input') && ['PageUp', 'PageDown', 'ArrowUp', 'ArrowDown', 'Home', 'End', ' '].includes(e.key)) userScrolled(); });
+addEventListener('scroll', () => { if (Date.now() > progScrollUntil && !kbOpen) userScrolled(); }, { passive: true });
 function vvBox() { return VV ? { top: VV.offsetTop, h: VV.height } : { top: 0, h: innerHeight }; }
 function updateKb() {
   const typing = document.activeElement?.classList?.contains('gap') && matchMedia('(pointer: coarse)').matches;
@@ -514,12 +542,14 @@ function updateMini() {
   const show = $('#v-play').classList.contains('on') && !!cur && (kbOpen || !playerVisible);
   const m = $('#mini'); m.hidden = false; m.classList.toggle('show', show); m.setAttribute('aria-hidden', !show);
 }
-if (VV) { VV.addEventListener('resize', () => { updateKb(); clearTimeout(scrollT); scrollT = setTimeout(keepLineVisible, 120); }); VV.addEventListener('scroll', updateKb); }
+let lastVVH = VV ? VV.height : 0;
+if (VV) { VV.addEventListener('resize', () => { if (VV.height - lastVVH > 150 && document.activeElement?.classList?.contains('gap')) document.activeElement.blur(); lastVVH = VV.height; updateKb(); clearTimeout(scrollT); scrollT = setTimeout(keepLineVisible, 120); }); VV.addEventListener('scroll', updateKb); }
 document.addEventListener('focusin', updateKb); document.addEventListener('focusout', () => setTimeout(updateKb, 50));
 new IntersectionObserver(([e]) => { playerVisible = e.isIntersecting; updateMini(); }, { threshold: 0, rootMargin: '-40px 0px 0px 0px' }).observe(document.querySelector('.player-wrap .video'));
 // centraliza a linha na área realmente visível (acima do teclado, abaixo do mini player)
-function scrollToLine(el, smooth = true) {
+function scrollToLine(el, smooth = true, force = false) {
   if (!el || !$('#v-play').classList.contains('on')) return;
+  if (!follow && !force) return; // usuário está rolando: não puxa a página de volta
   const { top, h } = vvBox();
   const topRes = isNarrow() ? ($('#mini').offsetHeight || 60) : ($('.player-wrap').offsetHeight || 0);
   const botRes = kbOpen ? 8 : (($('nav.tabs').offsetHeight || 0) + 20);
@@ -528,11 +558,12 @@ function scrollToLine(el, smooth = true) {
   const want = topRes + Math.max(0, (avail - r.height) / 2); // posição desejada dentro do visual viewport
   const delta = (r.top - top) - want;
   if (Math.abs(delta) < 24) return; // evita pulos pequenos
+  progScrollUntil = Date.now() + 1200;
   window.scrollTo({ top: Math.max(0, scrollY + delta), behavior: smooth ? 'smooth' : 'auto' });
 }
-function keepLineVisible() {
+function keepLineVisible(force = false) {
   const focused = document.activeElement?.closest?.('.line');
-  scrollToLine(focused || document.querySelector(`.line[data-i="${waitLine >= 0 ? waitLine : idx}"]`));
+  scrollToLine(focused || document.querySelector(`.line[data-i="${waitLine >= 0 ? waitLine : idx}"]`), true, force || !!focused);
 }
 function setPlaying(v) { isPlaying = v; $('#miniPlay').innerHTML = I(v ? 'pause' : 'play', 20, true); $('#miniPlay').setAttribute('aria-label', v ? 'Pausar' : 'Tocar'); }
 const fmt = (x) => { x = Math.max(0, Math.floor(x || 0)); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); };
@@ -555,7 +586,7 @@ function setWaiting(i) {
   if (i >= 0) {
     const el = $(`.line[data-i="${i}"]`); el?.classList.add('waiting');
     const g = lineGaps(i).find((x) => !x.disabled);
-    if (g) { g.focus({ preventScroll: true }); updateKb(); requestAnimationFrame(() => scrollToLine(el)); }
+    if (g) { g.focus({ preventScroll: true }); updateKb(); requestAnimationFrame(() => scrollToLine(el, true, true)); }
   }
 }
 function pauseForPhrase(i) { autoPausing = true; player.pauseVideo(); setPlaying(false); setTimeout(() => (autoPausing = false), 400); setWaiting(i); }
@@ -743,6 +774,7 @@ function chartSvg(S) {
 $('#btnReset').onclick = () => { if (confirm('Apagar favoritas, histórico e estatísticas deste aparelho?')) { DB = blank(); save(); renderProgress(); renderHome(); renderStreak(); toast('Progresso apagado'); } };
 
 document.querySelectorAll('[data-ic]').forEach((el) => el.insertAdjacentHTML('afterbegin', I(el.dataset.ic, el.closest('nav.tabs') ? 22 : el.id === 'npCover' ? 20 : 18)));
+$('#followBtn').innerHTML = withIcon('target', 'Voltar à letra'); $('#followBtn').onclick = () => setFollow(true);
 $('#npCover').innerHTML = I('music', 20); $('#miniReplay').innerHTML = I('replay', 20); $('#miniSkip').innerHTML = I('skip', 20); setPlaying(false); $('#btnDiff').innerHTML = withIcon('level', 'Nível: Fácil'); $('#btnSpeed').innerHTML = withIcon('gauge', '1x');
 renderHome(); renderStreak();
 </script>
