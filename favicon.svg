@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="LyricEnglish">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FF6B5A"/><stop offset="1" stop-color="#7C5CFF"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#g)"/>
+  <!-- balão de fala -->
+  <path d="M128 132h256a40 40 0 0 1 40 40v148a40 40 0 0 1-40 40H236l-72 56v-56h-36a40 40 0 0 1-40-40V172a40 40 0 0 1 40-40z" fill="#FFFFFF"/>
+  <!-- nota musical -->
+  <path d="M276 176v104.5A42 42 0 1 0 300 318V218l60 16v-38l-84-20z" fill="#0E0B1F"/>
+  <!-- linha da letra (karaokê) -->
+  <rect x="148" y="186" width="96" height="18" rx="9" fill="#FF6B5A"/>
+  <rect x="148" y="222" width="72" height="18" rx="9" fill="#0E0B1F" opacity=".18"/>
+</svg>
