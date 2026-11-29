@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>LyricEnglish — Aprenda Inglês com Música</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card: #131a2a;
+      --border: #232d45;
+      --text: #e8eefc;
+      --muted: #8b99b8;
+      --accent: #4f8cff;
+      --ok: #22c55e;
+      --err: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 16px; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+    h1 { font-size: 1.25rem; margin: 0; }
+    .badge { font-size: 0.78rem; color: var(--muted); background: var(--card); border: 1px solid var(--border); padding: 4px 10px; border-radius: 999px; }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    input, select, button {
+      font: inherit;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0e1422;
+      color: var(--text);
+      padding: 10px 12px;
+    }
+    input { flex: 1; min-width: 180px; }
+    button {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.sec { background: #1a2338; border-color: var(--border); color: var(--text); }
+    button.active { outline: 2px solid #fff; }
+    .results { display: grid; gap: 6px; margin-top: 10px; max-height: 200px; overflow-y: auto; }
+    .res-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 8px 10px; border-radius: 8px; background: #0e1422; border: 1px solid var(--border);
+      cursor: pointer; text-align: left;
+    }
+    .res-item:hover { border-color: var(--accent); }
+    .res-meta { font-size: 0.8rem; color: var(--muted); }
+    .player-box { position: relative; width: 100%; padding-top: 56.25%; border-radius: 12px; overflow: hidden; background: #000; }
+    .player-box iframe, .player-box #yt-player { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+    .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+    .stats { margin-left: auto; font-size: 0.9rem; color: var(--muted); }
+    .lyrics { max-height: 52vh; overflow-y: auto; display: grid; gap: 8px; padding-right: 4px; }
+    .line {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: #0e1422;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .line.current { border-color: var(--accent); background: #16223b; }
+    .line-time { font-size: 0.75rem; color: var(--muted); margin-right: 8px; }
+    .line-pt { font-size: 0.86rem; color: #9ec0ff; margin-top: 4px; }
+    .gap-input {
+      width: 110px;
+      padding: 2px 6px;
+      margin: 0 3px;
+      border-radius: 6px;
+      border: 1px solid var(--accent);
+      background: #0b0f19;
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+    .gap-input.ok { border-color: var(--ok); color: var(--ok); }
+    .gap-input.err { border-color: var(--err); color: var(--err); }
+    .hint { font-size: 0.82rem; color: var(--muted); margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>🎵 LyricEnglish</h1>
+      <span class="badge">YouTube + LRCLIB (100% gratuito)</span>
+    </header>
+
+    <div class="panel">
+      <div class="row">
+        <input id="q" placeholder="Buscar música ou artista (ex: Coldplay Yellow)" />
+        <button id="btnSearch">Buscar Letra</button>
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <input id="ytUrl" placeholder="Cole o link ou ID do YouTube (ex: https://youtu.be/yKNxeF4KMsY)" />
+        <button class="sec" id="btnLoadYt">Carregar Vídeo</button>
+      </div>
+      <div id="results" class="results"></div>
+      <div class="hint">Dica: busque a música acima para pegar a letra sincronizada e cole o link do YouTube correspondente.</div>
+    </div>
+
+    <div class="panel">
+      <div class="player-box"><div id="yt-player"></div></div>
+      <div class="controls">
+        <button class="sec active" data-mode="follow">Acompanhar</button>
+        <button class="sec" data-mode="gap">Completar Lacunas</button>
+        <select id="diff" style="display:none;">
+          <option value="0.15">Fácil (15%)</option>
+          <option value="0.30" selected>Médio (30%)</option>
+          <option value="0.50">Difícil (50%)</option>
+        </select>
+        <button class="sec" id="btnLoop">Loop linha: OFF</button>
+        <span class="stats" id="stats">Pronto</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div id="lyrics" class="lyrics">
+        <div class="hint">Busque uma música acima para começar.</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://www.youtube.com/iframe_api"></script>
+  <script>
+    let player = null;
+    let lines = [];
+    let mode = 'follow';
+    let loopLine = false;
+    let currentIdx = -1;
+    let score = 0;
+    let totalGaps = 0;
+    const translations = new Map();
+
+    function extractYtId(input) {
+      const s = (input || '').trim();
+      if (/^[a-zA-Z0-9_-]{11}$/.test(s)) return s;
+      const m = s.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([a-zA-Z0-9_-]{11})/);
+      return m ? m[1] : '';
+    }
+
+    window.onYouTubeIframeAPIReady = function () {
+      player = new YT.Player('yt-player', {
+        videoId: 'yKNxeF4KMsY',
+        playerVars: { playsinline: 1, rel: 0 }
+      });
+    };
+
+    document.getElementById('btnLoadYt').onclick = () => {
+      const id = extractYtId(document.getElementById('ytUrl').value);
+      if (!id) return alert('Link ou ID do YouTube inválido.');
+      if (player && player.loadVideoById) player.loadVideoById(id);
+    };
+
+    document.getElementById('btnSearch').onclick = async () => {
+      const q = document.getElementById('q').value.trim();
+      if (!q) return;
+      const resBox = document.getElementById('results');
+      resBox.innerHTML = '<div class="hint">Buscando no LRCLIB...</div>';
+      try {
+        const r = await fetch('https://lrclib.net/api/search?q=' + encodeURIComponent(q));
+        const data = await r.json();
+        const synced = data.filter(x => x.syncedLyrics);
+        if (!synced.length) {
+          resBox.innerHTML = '<div class="hint">Nenhuma letra sincronizada encontrada. Tente outro termo.</div>';
+          return;
+        }
+        resBox.innerHTML = '';
+        synced.slice(0, 10).forEach(item => {
+          const btn = document.createElement('button');
+          btn.className = 'res-item';
+          btn.innerHTML = `<div><strong>${item.trackName}</strong><div class="res-meta">${item.artistName} • ${item.albumName || ''}</div></div><span class="res-meta">${Math.round(item.duration || 0)}s</span>`;
+          btn.onclick = () => {
+            parseLrc(item.syncedLyrics);
+            resBox.innerHTML = '';
+            document.getElementById('stats').textContent = `${item.trackName} — ${item.artistName}`;
+          };
+          resBox.appendChild(btn);
+        });
+      } catch (e) {
+        resBox.innerHTML = '<div class="hint">Erro ao buscar no LRCLIB.</div>';
+      }
+    };
+
+    function parseLrc(lrc) {
+      lines = [];
+      translations.clear();
+      for (const raw of lrc.split('\n')) {
+        const m = raw.match(/^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/);
+        if (!m) continue;
+        const t = parseInt(m[1], 10) * 60 + parseFloat(m[2]);
+        const text = m[3].trim();
+        if (text) lines.push({ t, text });
+      }
+      renderLyrics();
+    }
+
+    function fmtTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${m}:${String(s).padStart(2, '0')}`;
+    }
+
+    function renderLyrics() {
+      const box = document.getElementById('lyrics');
+      box.innerHTML = '';
+      score = 0;
+      totalGaps = 0;
+      const ratio = parseFloat(document.getElementById('diff').value || '0.3');
+
+      lines.forEach((line, idx) => {
+        const div = document.createElement('div');
+        div.className = 'line';
+        div.dataset.idx = idx;
+
+        const timeSpan = `<span class="line-time">${fmtTime(line.t)}</span>`;
+        if (mode === 'follow') {
+          div.innerHTML = `${timeSpan}<span>${line.text}</span>`;
+          const pt = document.createElement('div');
+          pt.className = 'line-pt';
+          pt.textContent = translations.get(idx) || 'Clique duas vezes para traduzir';
+          div.appendChild(pt);
+          div.ondblclick = (e) => { e.stopPropagation(); translateLine(idx, pt); };
+        } else {
+          const words = line.text.split(' ');
+          const html = words.map(w => {
+            const clean = w.replace(/[^a-zA-Z']/g, '');
+            if (clean.length >= 3 && Math.random() < ratio) {
+              totalGaps++;
+              const prefix = w.slice(0, w.indexOf(clean));
+              const suffix = w.slice(w.indexOf(clean) + clean.length);
+              return `${prefix}<input class="gap-input" data-ans="${clean.toLowerCase()}" placeholder="..." />${suffix}`;
+            }
+            return w;
+          }).join(' ');
+          div.innerHTML = `${timeSpan}<span>${html}</span>`;
+        }
+
+        div.onclick = (e) => {
+          if (e.target.tagName === 'INPUT') return;
+          if (player && player.seekTo) {
+            player.seekTo(line.t, true);
+            player.playVideo();
+          }
+          currentIdx = idx;
+          highlight(idx);
+        };
+        box.appendChild(div);
+      });
+
+      if (mode === 'gap') {
+        box.querySelectorAll('.gap-input').forEach(inp => {
+          inp.addEventListener('input', () => {
+            if (inp.dataset.done) return;
+            if (inp.value.trim().toLowerCase() === inp.dataset.ans) {
+              inp.classList.remove('err');
+              inp.classList.add('ok');
+              inp.disabled = true;
+              inp.dataset.done = '1';
+              score++;
+              document.getElementById('stats').textContent = `Acertos: ${score}/${totalGaps}`;
+            }
+          });
+        });
+        document.getElementById('stats').textContent = `Acertos: 0/${totalGaps}`;
+      }
+    }
+
+    async function translateLine(idx, el) {
+      if (translations.has(idx)) return;
+      el.textContent = 'Traduzindo...';
+      try {
+        const r = await fetch('https://api.mymemory.translated.net/get?q=' + encodeURIComponent(lines[idx].text) + '&langpair=en|pt-BR');
+        const j = await r.json();
+        const tr = j?.responseData?.translatedText || '';
+        translations.set(idx, tr);
+        el.textContent = tr;
+      } catch {
+        el.textContent = 'Erro ao traduzir';
+      }
+    }
+
+    function highlight(idx) {
+      document.querySelectorAll('.line.current').forEach(el => el.classList.remove('current'));
+      const cur = document.querySelector(`.line[data-idx="${idx}"]`);
+      if (cur) {
+        cur.classList.add('current');
+        cur.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
+    }
+
+    setInterval(() => {
+      if (!player || !player.getCurrentTime || !lines.length) return;
+      const t = player.getCurrentTime();
+      if (loopLine && currentIdx >= 0 && lines[currentIdx + 1] && t >= lines[currentIdx + 1].t) {
+        player.seekTo(lines[currentIdx].t, true);
+        return;
+      }
+      let idx = -1;
+      for (let i = 0; i < lines.length; i++) {
+        if (lines[i].t <= t + 0.2) idx = i; else break;
+      }
+      if (idx !== -1 && idx !== currentIdx) {
+        currentIdx = idx;
+        highlight(idx);
+      }
+    }, 250);
+
+    document.querySelectorAll('[data-mode]').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('[data-mode]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        mode = btn.dataset.mode;
+        document.getElementById('diff').style.display = mode === 'gap' ? 'inline-block' : 'none';
+        renderLyrics();
+      };
+    });
+
+    document.getElementById('diff').onchange = renderLyrics;
+    document.getElementById('btnLoop').onclick = (e) => {
+      loopLine = !loopLine;
+      e.target.textContent = `Loop linha: ${loopLine ? 'ON' : 'OFF'}`;
+    };
+  </script>
+</body>
+</html>
