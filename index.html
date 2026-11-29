@@ -90,6 +90,12 @@
   .controls { display: flex; gap: 8px; margin-top: 10px; align-items: center; flex-wrap: wrap; }
   .chip { padding: 7px 12px; border-radius: 999px; background: var(--card2); border: 1px solid var(--line); font-size: 13px; font-weight: 600; color: var(--muted); }
   .chip.on { color: #fff; border-color: transparent; background: rgba(124,92,255,.45); }
+  .phrase-bar { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
+  .btn.big { flex: 1; min-height: 48px; font-size: 16px; }
+  .phrase-bar .chip { min-height: 48px; }
+  .wait-bar { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 8px 8px 8px 14px; border-radius: 12px; background: rgba(215,255,90,.1); color: var(--lime); font-weight: 600; font-size: 14px; animation: fade .2s; }
+  .wait-bar span { flex: 1; }
+  .line.waiting { outline: 2px solid var(--lime); outline-offset: 2px; }
   .scorebar { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 13px; }
   .scorebar .track { flex: 1; height: 8px; border-radius: 8px; background: var(--card2); overflow: hidden; }
   .scorebar .fill { height: 100%; background: var(--grad); width: 0; transition: width .3s; }
@@ -178,6 +184,14 @@
         <div class="cover" id="npCover">♪</div>
         <div class="meta"><b id="npTitle">Nenhuma música</b><span id="npArtist">Escolha uma música no Início</span></div>
         <button class="icon-btn" id="btnFav" title="Favoritar" aria-label="Favoritar">♡</button>
+      </div>
+      <div class="phrase-bar gap-only" hidden>
+        <button class="btn big" id="btnReplay" title="Atalho: Esc ou Ctrl+Enter no campo">⏪ Repetir frase</button>
+        <button class="chip on" id="btnPause" aria-pressed="true">⏸ Pausar por frase</button>
+      </div>
+      <div class="wait-bar" id="waitBar" hidden>
+        <span>⏸ Complete a frase para continuar</span>
+        <button class="chip" id="btnSkip">Pular ⏭</button>
       </div>
       <div class="scorebar gap-only" hidden>
         <span id="scoreTxt">0/0</span><div class="track"><div class="fill" id="scoreFill"></div></div><span id="errTxt" class="muted">0 erros</span>
@@ -292,7 +306,7 @@ window.onYouTubeIframeAPIReady = () => {
     events: {
       onReady: () => { playerReady = true; if (pendingVideo) { player.cueVideoById(pendingVideo); pendingVideo = null; } },
       onError: (e) => { toast(e.data === 101 || e.data === 150 ? 'Este vídeo não permite reprodução fora do YouTube. Cole outro link (versão lyrics/audio).' : 'Não foi possível carregar o vídeo (' + e.data + ').', true); $('#ytBox').hidden = false; },
-      onStateChange: (e) => { if (e.data === 1 && cur) { markDay(); save(); renderStreak(); } },
+      onStateChange: (e) => { if (e.data === 1 && waitLine >= 0 && !autoPausing) { allowLine = waitLine; setWaiting(-1); } if (e.data === 1 && cur) { markDay(); save(); renderStreak(); } },
     },
   });
 };
@@ -328,6 +342,9 @@ $('#q').addEventListener('keydown', (e) => e.key === 'Enter' && doSearch());
 let cur = null; // {title, artist, ytId, lrcId}
 let lines = [], idx = -1, mode = 'follow', ratio = 0.15, loop = false, rate = 1;
 let sess = null; // sessão de lacunas
+const PREF_KEY = 'lyricenglish.prefs';
+const prefs = (() => { try { return Object.assign({ pausePhrase: true }, JSON.parse(localStorage.getItem(PREF_KEY)) || {}) } catch { return { pausePhrase: true } } })();
+let waitLine = -1, allowLine = -1, autoPausing = false;
 const translations = new Map();
 
 async function play(t) {
@@ -371,7 +388,7 @@ $('#btnYt').onclick = () => {
 
 /* ================= letra / modos ================= */
 function renderLyrics() {
-  const box = $('#lyrics'); box.innerHTML = ''; $('#endCard').hidden = true;
+  const box = $('#lyrics'); box.innerHTML = ''; $('#endCard').hidden = true; waitLine = -1; allowLine = -1; $('#waitBar').hidden = true;
   if (!lines.length) { box.innerHTML = '<div class="empty">Nenhuma letra carregada.</div>'; return; }
   if (mode === 'gap') sess = { ok: 0, err: 0, total: 0, done: false, words: {} };
   lines.forEach((ln, i) => {
@@ -409,6 +426,29 @@ async function translate(i, btn) {
     const s = document.createElement('span'); s.className = 'pt'; s.textContent = t; $(`.line[data-i="${i}"]`).appendChild(s);
   } catch { btn.textContent = 'PT'; toast('Tradução indisponível agora', true); }
 }
+function lineGaps(i) { return [...document.querySelectorAll(`.line[data-i="${i}"] .gap`)]; }
+function lineOpen(i) { return lineGaps(i).some((g) => !g.disabled); }
+function setWaiting(i) {
+  waitLine = i; $('#waitBar').hidden = i < 0;
+  document.querySelectorAll('.line.waiting').forEach((el) => el.classList.remove('waiting'));
+  if (i >= 0) {
+    const el = $(`.line[data-i="${i}"]`); el?.classList.add('waiting');
+    const g = lineGaps(i).find((x) => !x.disabled);
+    if (g) { g.focus({ preventScroll: true }); const top = el.getBoundingClientRect().top + scrollY - (($('.player-wrap').offsetHeight || 0) + 40); window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' }); }
+  }
+}
+function pauseForPhrase(i) { autoPausing = true; player.pauseVideo(); setTimeout(() => (autoPausing = false), 400); setWaiting(i); }
+function resumeIfDone() {
+  if (waitLine < 0 || lineOpen(waitLine)) return;
+  const i = waitLine; setWaiting(-1); allowLine = i;
+  if (player && playerReady) player.playVideo();
+}
+function replayPhrase() {
+  if (!lines.length || !player || !playerReady) return;
+  const i = waitLine >= 0 ? waitLine : Math.max(0, idx);
+  idx = i; allowLine = -1; setWaiting(-1); highlight(false);
+  player.seekTo(Math.max(0, lines[i].t - 0.3), true); player.playVideo();
+}
 function gapInputs() { return [...document.querySelectorAll('.gap')]; }
 function nextGap(from) { const all = gapInputs(); const k = all.indexOf(from); const n = all.slice(k + 1).find((x) => !x.disabled); if (n) n.focus({ preventScroll: false }); }
 function wordStat(w, ok) { const s = (DB.words[w] = DB.words[w] || { ok: 0, err: 0, last: 0 }); ok ? s.ok++ : s.err++; s.last = Date.now(); }
@@ -419,11 +459,13 @@ $('#lyrics').addEventListener('input', (e) => {
     inp.classList.add('ok'); inp.disabled = true;
     if (!inp.dataset.tried) { sess.ok++; wordStat(inp.dataset.ans, true); }
     else { sess.ok++; } // acertou depois de errar: conta acerto, erro já registrado
-    updateScore(); nextGap(inp); checkEnd();
+    updateScore(); if (waitLine >= 0 && !lineOpen(waitLine)) resumeIfDone(); else nextGap(inp); checkEnd();
   }
 });
 $('#lyrics').addEventListener('keydown', (e) => {
-  const inp = e.target; if (!inp.classList.contains('gap') || e.key !== 'Enter') return;
+  const inp = e.target; if (!inp.classList.contains('gap')) return;
+  if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey))) { e.preventDefault(); replayPhrase(); return; }
+  if (e.key !== 'Enter') return;
   e.preventDefault(); judgeWrong(inp); nextGap(inp);
 });
 $('#lyrics').addEventListener('focusout', (e) => { const inp = e.target; if (inp.classList?.contains('gap')) judgeWrong(inp); });
@@ -437,7 +479,21 @@ $('#btnReveal').onclick = () => {
   let n = 0;
   gapInputs().forEach((inp) => { if (inp.disabled) return; inp.value = inp.dataset.ans; inp.classList.add('rev'); inp.disabled = true; if (!inp.dataset.tried) { sess.err++; wordStat(inp.dataset.ans, false); } n++; });
   if (n) { updateScore(); checkEnd(true); }
+  if (waitLine >= 0) resumeIfDone();
 };
+function revealLine(i) {
+  lineGaps(i).forEach((inp) => { if (inp.disabled) return; inp.value = inp.dataset.ans; inp.classList.add('rev'); inp.disabled = true; if (!inp.dataset.tried) { sess.err++; wordStat(inp.dataset.ans, false); } });
+  updateScore(); save(); checkEnd();
+}
+$('#btnSkip').onclick = () => { if (waitLine < 0) return; revealLine(waitLine); resumeIfDone(); };
+$('#btnReplay').onclick = replayPhrase;
+const syncPauseBtn = () => { const b = $('#btnPause'); b.classList.toggle('on', prefs.pausePhrase); b.setAttribute('aria-pressed', prefs.pausePhrase); b.textContent = prefs.pausePhrase ? '⏸ Pausar por frase' : '▶ Sem pausa'; };
+$('#btnPause').onclick = () => {
+  prefs.pausePhrase = !prefs.pausePhrase; try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)) } catch {}
+  syncPauseBtn(); toast(prefs.pausePhrase ? 'Vai pausar no fim de cada frase com lacuna' : 'Pausa por frase desligada');
+  if (!prefs.pausePhrase && waitLine >= 0) { setWaiting(-1); player?.playVideo(); }
+};
+syncPauseBtn();
 function updateScore() {
   if (mode !== 'gap' || !sess) return;
   $('#scoreTxt').textContent = `${sess.ok}/${sess.total} acertos`;
@@ -466,7 +522,7 @@ function finishSession(show) {
   }
 }
 document.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => {
-  finishSession(false);
+  finishSession(false); setWaiting(-1);
   mode = b.dataset.mode; document.querySelectorAll('[data-mode]').forEach((x) => x.classList.toggle('on', x === b));
   document.querySelectorAll('.gap-only').forEach((x) => (x.hidden = mode !== 'gap'));
   renderLyrics();
@@ -493,9 +549,12 @@ function highlight(scroll = true) {
 setInterval(() => {
   if (!player || !playerReady || !lines.length || typeof player.getCurrentTime !== 'function') return;
   const t = player.getCurrentTime();
+  if (waitLine >= 0) return; // esperando o usuário completar a frase
   if (loop && idx >= 0 && lines[idx + 1] && t >= lines[idx + 1].t - 0.05) { player.seekTo(lines[idx].t, true); return; }
+  // pausa por frase: no fim da linha atual, se ainda houver lacunas abertas
   let k = -1; for (let i = 0; i < lines.length; i++) { if (lines[i].t <= t + 0.2) k = i; else break; }
-  if (k !== idx && k !== -1) { idx = k; highlight(true); }
+  if (mode === 'gap' && prefs.pausePhrase && idx >= 0 && k > idx && idx !== allowLine && lineOpen(idx)) { pauseForPhrase(idx); return; }
+  if (k !== idx && k !== -1) { idx = k; if (k !== allowLine) allowLine = -1; highlight(true); }
 }, 250);
 
 /* ================= Início ================= */
