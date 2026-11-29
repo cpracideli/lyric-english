@@ -42,7 +42,7 @@ class Engine {
   follow = $state(true);
   kbOpen = $state(false);
   playerVisible = $state(true);
-  progScrollUntil = 0; followT = 0; scrollT = 0; toastT = 0; lastVVH = 0;
+  toastT = 0; scrollT = 0;
   playToken = 0;
 
   get favCur() { return isFav(this.cur); }
@@ -222,7 +222,10 @@ class Engine {
       g.status = 'ok'; g.done = true; this.sess.ok++;
       if (!g.tried) wordStat(g.ans, true); // acertou depois de errar: erro já registrado
       save();
-      tick().then(() => { if (this.waitLine >= 0 && !this.lineOpen(this.waitLine)) this.resumeIfDone(); else this.focusNextGap(li, ti); this.checkEnd(); });
+      // foco síncrono: no iOS, mover o foco dentro do evento de input mantém o teclado aberto
+      if (this.waitLine >= 0 && !this.lineOpen(this.waitLine)) this.resumeIfDone();
+      else this.focusNextGap(li, ti);
+      this.checkEnd();
     }
   }
   async judgeWrong(li, ti) {
@@ -268,13 +271,25 @@ class Engine {
   setWaiting(i) {
     this.waitLine = i;
     if (i < 0) return;
+    this.setFollow(true, false);
     tick().then(() => {
       const ln = this.lines[i]; const ti = ln?.tokens.findIndex((t) => t.gap && !t.done);
       const el = ti >= 0 ? this.gapEl(i, ti) : null;
-      if (el) { el.focus({ preventScroll: true }); this.updateKb(); requestAnimationFrame(() => this.scrollToLine(qs(`.line[data-i="${i}"]`), true, true)); }
+      if (el) { el.focus({ preventScroll: true }); this.updateKb(); requestAnimationFrame(() => this.scrollToLine(qs(`.line[data-i="${i}"]`), false, true)); }
     });
   }
-  pauseForPhrase(i) { this.autoPausing = true; this.player.pauseVideo(); this.setPlaying(false); setTimeout(() => (this.autoPausing = false), 400); this.setWaiting(i); }
+  pauseForPhrase(i) {
+    const p = this.player; const next = this.lines[i + 1];
+    this.autoPausing = true;
+    try {
+      // pausa no fim da frase: se o polling passou do início da próxima linha, volta um pouco
+      if (next && typeof p?.getCurrentTime === 'function' && p.getCurrentTime() > next.t - 0.1) p.seekTo(Math.max(0, next.t - 0.3), true);
+      p?.pauseVideo();
+    } catch {}
+    this.setPlaying(false);
+    setTimeout(() => (this.autoPausing = false), 600);
+    this.setWaiting(i);
+  }
   resumeIfDone() {
     if (this.waitLine < 0 || this.lineOpen(this.waitLine)) return;
     const i = this.waitLine; this.setWaiting(-1); this.allowLine = i;
@@ -307,27 +322,26 @@ class Engine {
     if (k !== this.idx && k !== -1) {
       this.idx = k; if (k !== this.allowLine) this.allowLine = -1;
       const typing = document.activeElement?.classList?.contains('gap');
-      if (!typing) tick().then(() => this.scrollToLine(qs(`.line[data-i="${k}"]`)));
+      // com o teclado aberto não puxa a página: evita a rolagem "sozinha" enquanto digita
+      if (!typing && !this.kbOpen) tick().then(() => this.scrollToLine(qs(`.line[data-i="${k}"]`)));
     }
   }
 
   /* ---------------- seguir a letra x rolagem manual ---------------- */
   userScrolled() {
-    if (this.tab !== 'play' || !this.lines.length) return;
+    if (this.tab !== 'play' || !this.lines.length || this.kbOpen) return;
     if (this.follow) this.follow = false;
-    clearTimeout(this.followT);
-    // volta a seguir sozinho só se ficar 12 s parado com a linha atual já visível
-    this.followT = setTimeout(() => { const r = qs(`.line[data-i="${this.idx}"]`)?.getBoundingClientRect(); if (r && r.top > 0 && r.bottom < this.vvBox().h) this.setFollow(true); }, 12000);
   }
-  setFollow(v, scroll = true) { this.follow = v; clearTimeout(this.followT); if (v && scroll) this.keepLineVisible(true); }
+  setFollow(v, scroll = true) { this.follow = v; if (v && scroll) this.keepLineVisible(true); }
 
   /* ---------------- teclado / viewport visível ---------------- */
   vvBox() { const VV = window.visualViewport; return VV ? { top: VV.offsetTop, h: VV.height } : { top: 0, h: innerHeight }; }
   updateKb() {
     const VV = window.visualViewport;
-    const typing = document.activeElement?.classList?.contains('gap') && matchMedia('(pointer: coarse)').matches;
+    // teclado aberto = visualViewport encolheu. Focar uma lacuna por código não abre o teclado,
+    // então usar o foco como sinal daria falso positivo (abas somem sem teclado na tela).
     const shrunk = VV ? innerHeight - VV.height > 150 : false;
-    this.kbOpen = !!(shrunk || typing);
+    this.kbOpen = shrunk;
     document.body.classList.toggle('kb-open', this.kbOpen);
     document.documentElement.style.setProperty('--vv-top', (VV ? VV.offsetTop : 0) + 'px');
   }
@@ -343,7 +357,6 @@ class Engine {
     const want = topRes + Math.max(0, (avail - r.height) / 2);
     const delta = r.top - top - want;
     if (Math.abs(delta) < 24) return; // evita pulos pequenos
-    this.progScrollUntil = Date.now() + 1200;
     window.scrollTo({ top: Math.max(0, scrollY + delta), behavior: smooth ? 'smooth' : 'auto' });
   }
   keepLineVisible(force = false) {
@@ -354,18 +367,21 @@ class Engine {
   /* ---------------- listeners globais ---------------- */
   start() {
     setInterval(() => this.tickLoop(), 250);
-    addEventListener('touchstart', (e) => { if (!e.target.closest?.('button, input, .mini, nav')) this.userScrolled(); }, { passive: true });
+    addEventListener('touchmove', () => this.userScrolled(), { passive: true });
     addEventListener('wheel', () => this.userScrolled(), { passive: true });
     addEventListener('keydown', (e) => { if (!e.target.closest?.('input') && ['PageUp', 'PageDown', 'ArrowUp', 'ArrowDown', 'Home', 'End', ' '].includes(e.key)) this.userScrolled(); });
-    addEventListener('scroll', () => { if (Date.now() > this.progScrollUntil && !this.kbOpen) this.userScrolled(); }, { passive: true });
     const VV = window.visualViewport;
-    this.lastVVH = VV ? VV.height : 0;
     if (VV) {
       VV.addEventListener('resize', () => {
-        // teclado fechou com a lacuna ainda focada: tira o foco (abas voltam)
-        if (VV.height - this.lastVVH > 150 && document.activeElement?.classList?.contains('gap')) document.activeElement.blur();
-        this.lastVVH = VV.height; this.updateKb();
-        clearTimeout(this.scrollT); this.scrollT = setTimeout(() => this.keepLineVisible(), 120);
+        this.updateKb();
+        // teclado abriu/fechou: se a lacuna focada ficou fora da área visível, recentraliza uma vez
+        clearTimeout(this.scrollT);
+        this.scrollT = setTimeout(() => {
+          const el = document.activeElement?.closest?.('.line');
+          if (!el) return;
+          const r = el.getBoundingClientRect(); const { top, h } = this.vvBox();
+          if (r.top < top + 56 || r.bottom > top + h - 8) this.scrollToLine(el, false, true);
+        }, 160);
       });
       VV.addEventListener('scroll', () => this.updateKb());
     }

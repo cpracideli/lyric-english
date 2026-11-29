@@ -11,7 +11,7 @@
       <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
       <div class="line" class:cur={i === app.idx} class:past={i < app.idx} class:waiting={i === app.waitLine} data-i={i}
         onclick={(e) => { if (e.target.closest('input, button')) return; app.clickLine(i); }}>
-        {#each ln.tokens as tk, ti}{#if tk.gap}{tk.pre}<input class="gap {tk.status}" data-li={i} data-ti={ti} style="--n:{tk.n}" disabled={tk.done}
+        {#each ln.tokens as tk, ti}{#if tk.gap}{tk.pre}<input class="gap {tk.status}" data-li={i} data-ti={ti} style="--n:{tk.n}" readonly={tk.done} aria-readonly={tk.done}
               bind:value={tk.value} oninput={() => app.onGapInput(i, ti)} onkeydown={(e) => app.onGapKey(e, i, ti)} onblur={() => app.judgeWrong(i, ti)}
               autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-label="palavra" />{tk.post}{:else}{tk.w}{/if}{/each}
         {#if app.mode === 'follow'}
